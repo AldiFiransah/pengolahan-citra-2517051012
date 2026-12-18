@@ -1,0 +1,58 @@
+/* PixelLab - algoritma pengolahan citra: konversi warna, operasi piksel, histogram,
+   transformasi geometri, morfologi, dan pemampatan. Semua ditulis manual (tanpa library). */
+const $=s=>document.querySelector(s),cl=v=>v<0?0:v>255?255:v|0,mk=(w,h)=>new ImageData(w,h);
+let A,B,Braw,G,grp,cur;
+const gr=d=>{const o=new Uint8ClampedArray(d.width*d.height),p=d.data;for(let i=0;i<o.length;i++)o[i]=.299*p[4*i]+.587*p[4*i+1]+.114*p[4*i+2];return o};
+const fg=(g,w,h)=>{const m=mk(w,h);for(let i=0;i<g.length;i++)m.data.set([g[i],g[i],g[i],255],4*i);return m};
+const GI=g=>fg(g,A.width,A.height);
+const map=(a,f)=>{const m=mk(a.width,a.height),p=a.data,q=m.data;for(let i=0;i<p.length;i+=4){const r=f(p[i],p[i+1],p[i+2],i);q[i]=r[0];q[i+1]=r[1];q[i+2]=r[2];q[i+3]=255}return m};
+const two=f=>map(A,(r,g,b,i)=>{const q=B.data;return[f(r,q[i]),f(g,q[i+1]),f(b,q[i+2])]});
+const pc=f=>map(A,(r,g,b)=>[f(r),f(g),f(b)]);
+const o1=(t,img,info,hs)=>({outs:[{t,img}],info,hs});
+const hg=g=>{const h=new Array(256).fill(0);g.forEach(v=>h[v]++);return h};
+const hc=(d,k)=>{const h=new Array(256).fill(0);for(let i=k;i<d.data.length;i+=4)h[d.data[i]]++;return h};
+const R=(k,l,min,max,v,st)=>({k,l,min,max,v,st}),S=(k,l,opts)=>({k,l,opts});
+const hsv=(r,g,b)=>{r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m;let h=0;if(d){h=M==r?((g-b)/d)%6:M==g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h/360,M?d/M:0,M]};
+const ycc=(r,g,b)=>[.299*r+.587*g+.114*b,128-.168736*r-.331264*g+.5*b,128+.5*r-.418688*g-.081312*b];
+const chan=(fn,names)=>({outs:names.map((n,k)=>({t:n,img:map(A,(r,g,b)=>{const c=cl(fn(r,g,b)[k]);return[c,c,c]})}))});
+function warp(w2,h2,inv,bl){const m=mk(w2,h2),W=A.width,H=A.height,s=A.data;for(let y=0;y<h2;y++)for(let x=0;x<w2;x++){const[u,v]=inv(x,y),o=4*(y*w2+x);m.data[o+3]=255;if(u<0||v<0||u>W-1||v>H-1)continue;if(bl=='Nearest'){const i=4*(Math.round(v)*W+Math.round(u));for(let k=0;k<3;k++)m.data[o+k]=s[i+k]}else{const x0=Math.floor(u),y0=Math.floor(v),x1=Math.min(x0+1,W-1),y1=Math.min(y0+1,H-1),fx=u-x0,fy=v-y0;for(let k=0;k<3;k++){const g=(X,Y)=>s[4*(Y*W+X)+k];m.data[o+k]=g(x0,y0)*(1-fx)*(1-fy)+g(x1,y0)*fx*(1-fy)+g(x0,y1)*(1-fx)*fy+g(x1,y1)*fx*fy}}}return m}
+function adap(bs,C){const W=A.width,H=A.height,I=new Float64Array((W+1)*(H+1)),o=new Uint8ClampedArray(W*H),r=bs>>1;for(let y=0;y<H;y++)for(let x=0;x<W;x++)I[(y+1)*(W+1)+x+1]=G[y*W+x]+I[y*(W+1)+x+1]+I[(y+1)*(W+1)+x]-I[y*(W+1)+x];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const x0=Math.max(0,x-r),x1=Math.min(W,x+r+1),y0=Math.max(0,y-r),y1=Math.min(H,y+r+1),s=I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0];o[y*W+x]=G[y*W+x]>s/((x1-x0)*(y1-y0))-C?255:0}return o}
+const SEF={Square:()=>1,Rectangle:(x,y,n)=>Math.abs(y)<=(n-3)/2,Cross:(x,y)=>!x||!y,Diamond:(x,y,n)=>Math.abs(x)+Math.abs(y)<=n>>1,Line:(x,y)=>!y};
+const se=(t,n)=>{const r=n>>1,o=[];for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(SEF[t](x,y,n))o.push([x,y]);return o};
+const mo=(b,s,er)=>{const W=A.width,H=A.height,o=new Uint8Array(b.length);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=er?1:0;for(const[dx,dy]of s){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;if(er?!b[Y*W+X]:b[Y*W+X]){v=er?0:1;break}}o[y*W+x]=v}return o};
+const bi=b=>GI(b.map(v=>v*255)),cnt=b=>b.reduce((a,v)=>a+v,0);
+const c8=[...Array(8)].map((_,u)=>[...Array(8)].map((_,x)=>Math.cos((2*x+1)*u*Math.PI/16)*(u?1:Math.SQRT1_2)/2));
+const Q0="16 11 10 16 24 40 51 61 12 12 14 19 26 58 60 55 14 13 16 24 40 57 69 56 14 17 22 29 51 87 80 62 18 22 37 56 68 109 103 77 24 35 55 64 81 104 113 92 49 64 78 87 103 121 120 101 72 92 95 98 112 100 103 99".split(" ").map(Number);
+const T={
+"Konversi Warna":[
+{n:"RGB ke Grayscale",d:"Y = 0,299R + 0,587G + 0,114B (bobot luminansi sesuai sensitivitas mata).",f:()=>o1("Grayscale",GI(G))},
+{n:"RGB ke Biner (Threshold)",d:"g(x,y) = 255 jika Y > T, selain itu 0.",p:[R("t","Threshold T",0,255,128)],f:p=>o1("Biner T="+p.t,GI(G.map(v=>v>+p.t?255:0)))},
+{n:"RGB ke HSV",d:"V = max(R,G,B); S = (max-min)/max; H dari sudut warna 0-360°. Tiap kanal ditampilkan sebagai grayscale.",f:()=>chan((r,g,b)=>hsv(r,g,b).map(v=>v*255),["Kanal H","Kanal S","Kanal V"])},
+{n:"RGB ke YCbCr",d:"Y=0,299R+0,587G+0,114B; Cb=128-0,1687R-0,3313G+0,5B; Cr=128+0,5R-0,4187G-0,0813B.",f:()=>chan(ycc,["Kanal Y","Kanal Cb","Kanal Cr"])}],
+"Operasi Piksel":[
+{n:"Aritmetika (butuh Citra B)",b:1,d:"Tambah: A+B; Kurang: A-B; Kali: A·B/255; Bagi: A·255/(B+1). Hasil di-clip ke 0-255.",p:[S("op","Operasi",["Penjumlahan","Pengurangan","Perkalian","Pembagian"])],f:p=>o1(p.op,two({Penjumlahan:(a,b)=>cl(a+b),Pengurangan:(a,b)=>cl(a-b),Perkalian:(a,b)=>cl(a*b/255),Pembagian:(a,b)=>cl(a*255/(b+1))}[p.op]))},
+{n:"Logika (AND, OR, NOT, XOR)",b:1,d:"Operasi bitwise per kanal. NOT hanya memakai Citra A; lainnya butuh Citra B.",p:[S("op","Operasi",["AND","OR","XOR","NOT"])],f:p=>o1(p.op,p.op=="NOT"?pc(v=>255-v):two({AND:(a,b)=>a&b,OR:(a,b)=>a|b,XOR:(a,b)=>a^b}[p.op]))},
+{n:"Brightness",d:"g = f + b. Nilai b positif mencerahkan, negatif menggelapkan.",p:[R("b","b",-150,150,40)],f:p=>o1("Brightness "+p.b,pc(v=>cl(v+ +p.b)))},
+{n:"Contrast",d:"g = (f-128)·c + 128. c>1 menambah kontras, c<1 menguranginya.",p:[R("c","c",0,3,1.5,.05)],f:p=>o1("Contrast "+p.c,pc(v=>cl((v-128)*p.c+128)))},
+{n:"Image Negative",d:"g = 255 - f.",f:()=>o1("Negative",pc(v=>255-v))},
+{n:"Global Thresholding",d:"Satu nilai T untuk seluruh citra.",p:[R("t","T",0,255,110)],f:p=>o1("Global T="+p.t,GI(G.map(v=>v>+p.t?255:0)))},
+{n:"Adaptive Thresholding",d:"T lokal = rata-rata jendela bs×bs dikurangi C (integral image). Cocok untuk pencahayaan tidak merata.",p:[R("bs","Ukuran jendela",3,61,15,2),R("C","Konstanta C",-20,40,5)],f:p=>o1("Adaptive mean",GI(adap(+p.bs,+p.C)))}],
+"Histogram":[
+{n:"Histogram Grayscale",d:"h(i) = jumlah piksel dengan intensitas i.",f:()=>o1("Grayscale",GI(G),"Garis: abu-abu = grayscale",[{a:hg(G),c:"#999"}])},
+{n:"Histogram RGB",d:"Histogram terpisah untuk kanal R, G, dan B.",f:()=>o1("Citra",A,"Garis: merah=R, hijau=G, biru=B",[{a:hc(A,0),c:"#f43f5e"},{a:hc(A,1),c:"#22c55e"},{a:hc(A,2),c:"#3b82f6"}])},
+{n:"Histogram Normalisasi",d:"p(i) = h(i)/N, sehingga Σp(i)=1 (distribusi probabilitas intensitas).",f:()=>{const h=hg(G),N=G.length,pr=h.map(v=>v/N),m=pr.indexOf(Math.max(...pr));return o1("Grayscale",GI(G),"Σp(i)="+pr.reduce((a,v)=>a+v,0).toFixed(3)+"\nModus: intensitas "+m+" dengan p="+pr[m].toFixed(4),[{a:pr,c:"#a78bfa"}])}},
+{n:"Histogram Matching (butuh Citra B)",b:1,d:"Peta intensitas A agar CDF-nya mendekati CDF citra referensi B (grayscale).",f:()=>{const gb=gr(B),ha=hg(G),hb=hg(gb),N=G.length,ca=[],cb=[];let s=0,t=0;for(let i=0;i<256;i++){ca.push(s+=ha[i]/N);cb.push(t+=hb[i]/N)}const lut=ca.map(v=>{let j=0;while(j<255&&cb[j]<v)j++;return j}),r=G.map(v=>lut[v]);return o1("Hasil matching",GI(r),"Garis: abu=A, kuning=referensi B, ungu=hasil",[{a:ha,c:"#999"},{a:hb,c:"#eab308"},{a:hg(r),c:"#a78bfa"}])}},
+{n:"Histogram Stretching",d:"g = (f-lo)·255/(hi-lo); lo dan hi dipilih dengan memotong sebagian kecil piksel terekstrem.",p:[R("c","Potong (%)",0,20,2,.5)],f:p=>{const h=hg(G),N=G.length;let lo=0,hi=255,s=0;while(lo<255&&(s+=h[lo])<N*p.c/100)lo++;s=0;while(hi>0&&(s+=h[hi])<N*p.c/100)hi--;if(hi<=lo)hi=lo+1;const r=pc(v=>cl((v-lo)*255/(hi-lo)));return o1("Stretching",r,"lo="+lo+", hi="+hi+"\nGaris: abu=sebelum, ungu=sesudah",[{a:h,c:"#999"},{a:hg(gr(r)),c:"#a78bfa"}])}}],
+"Transformasi Geometri":[
+{n:"Translasi",d:"x' = x+dx, y' = y+dy.",p:[R("x","dx",-200,200,40),R("y","dy",-200,200,30)],f:p=>o1("Translasi",warp(A.width,A.height,(x,y)=>[x-p.x,y-p.y],"Nearest"))},
+{n:"Rotasi",d:"Rotasi sebesar θ terhadap titik pusat citra.",p:[R("a","Sudut θ (°)",-180,180,30),S("i","Interpolasi",["Bilinear","Nearest"])],f:p=>{const a=p.a*Math.PI/180,c=Math.cos(a),s=Math.sin(a),cx=A.width/2,cy=A.height/2;return o1("Rotasi "+p.a+"°",warp(A.width,A.height,(x,y)=>[c*(x-cx)+s*(y-cy)+cx,-s*(x-cx)+c*(y-cy)+cy],p.i))}},
+{n:"Scaling",d:"Skala sx, sy dengan pemetaan terbalik (inverse mapping) dan interpolasi.",p:[R("x","sx",.2,3,1.5,.1),R("y","sy",.2,3,1.5,.1),S("i","Interpolasi",["Bilinear","Nearest"])],f:p=>{const W=A.width,H=A.height,w=Math.max(2,Math.round(W*p.x)),h=Math.max(2,Math.round(H*p.y));return o1("Scaling "+w+"×"+h,warp(w,h,(x,y)=>[x*(W-1)/(w-1),y*(H-1)/(h-1)],p.i))}},
+{n:"Flipping",d:"Pencerminan terhadap sumbu horizontal, vertikal, atau keduanya.",p:[S("m","Arah",["Horizontal","Vertikal","Keduanya"])],f:p=>{const W=A.width,H=A.height;return o1("Flip "+p.m,warp(W,H,(x,y)=>[p.m!="Vertikal"?W-1-x:x,p.m!="Horizontal"?H-1-y:y],"Nearest"))}}],
+"Morfologi Citra":[
+{n:"Erosion, Dilation, Opening, Closing",d:"Citra di-biner-kan dulu. Erosion: piksel tetap putih bila seluruh SE jatuh pada objek. Dilation: putih bila SE menyentuh objek. Opening = erosion→dilation; Closing = dilation→erosion.",p:[R("t","Threshold biner",0,255,128),S("se","Jenis SE",Object.keys(SEF)),S("n","Ukuran SE",["3","5","7"]),S("op","Tampilkan",["Bandingkan semua","Erosion","Dilation","Opening","Closing"])],f:p=>{const n=+p.n,s=se(p.se,n),b=G.map(v=>v>+p.t?1:0),e=mo(b,s,1),d=mo(b,s,0),R2={Biner:b,Erosion:e,Dilation:d,Opening:mo(e,s,0),Closing:mo(d,s,1)},ks=p.op=="Bandingkan semua"?Object.keys(R2):["Biner",p.op];let g="";for(let y=-(n>>1);y<=n>>1;y++){for(let x=-(n>>1);x<=n>>1;x++)g+=SEF[p.se](x,y,n)?"■ ":"□ ";g+="\n"}return{outs:ks.map(k=>({t:k,img:bi(R2[k])})),info:"SE "+p.se+" "+n+"×"+n+"\n"+g+"\nJumlah piksel putih:\n"+ks.map(k=>"  "+k+": "+cnt(R2[k])).join("\n")+"\n\nAnalisis: Erosion mengecilkan objek dan membuang noise kecil; Dilation membesarkan objek dan menutup celah. Opening menghapus noise tanpa banyak mengubah ukuran objek; Closing menutup lubang kecil."}}}],
+"Bonus: Pemampatan":[
+{n:"DCT+Kuantisasi (lossy) vs RLE/Huffman (lossless)",d:"Lossy: DCT blok 8×8, koefisien dibagi matriks kuantisasi JPEG. Lossless: RLE dan Huffman pada grayscale. Metrik: rasio kompresi, MSE, PSNR.",p:[R("q","Kualitas (1-100)",1,100,30)],f:p=>{const W=A.width,H=A.height,N=W*H,s=p.q<50?5000/p.q:200-2*p.q,Q=Q0.map(v=>Math.max(1,Math.floor((v*s+50)/100))),out=new Uint8ClampedArray(N);let nz=0,runs=1;for(let i=1;i<N;i++)if(G[i]!=G[i-1]||i%W==0)runs++;let nd=hg(G).filter(x=>x).sort((a,b)=>a-b),bits=0;while(nd.length>1){const a=nd.shift()+nd.shift();bits+=a;nd.push(a);nd.sort((x,y)=>x-y)}if(!bits)bits=N;
+for(let by=0;by<H;by+=8)for(let bx=0;bx<W;bx+=8){const f=[];for(let y=0;y<8;y++)for(let x=0;x<8;x++)f.push(G[Math.min(H-1,by+y)*W+Math.min(W-1,bx+x)]-128);const Fq=[];for(let v=0;v<8;v++)for(let u=0;u<8;u++){let t=0;for(let y=0;y<8;y++)for(let x=0;x<8;x++)t+=f[y*8+x]*c8[u][x]*c8[v][y];const k=v*8+u,q=Math.round(t/Q[k]);if(q)nz++;Fq.push(q*Q[k])}
+for(let y=0;y<8&&by+y<H;y++)for(let x=0;x<8&&bx+x<W;x++){let t=0;for(let v=0;v<8;v++)for(let u=0;u<8;u++)t+=Fq[v*8+u]*c8[u][x]*c8[v][y];out[(by+y)*W+bx+x]=t+128}}
+let mse=0;for(let i=0;i<N;i++)mse+=(G[i]-out[i])**2;mse/=N;const nb=Math.ceil(W/8)*Math.ceil(H/8)*64;
+return{outs:[{t:"Grayscale asli",img:GI(G)},{t:"Hasil DCT+Kuantisasi",img:GI(out)}],info:"Ukuran asli: "+N+" byte\n\nLOSSY (DCT+Kuantisasi, kualitas "+p.q+")\n  Koefisien non-nol: "+nz+" dari "+nb+" ("+(100*nz/nb).toFixed(1)+"%)\n  MSE="+mse.toFixed(2)+", PSNR="+(mse?10*Math.log10(65025/mse).toFixed(2)*1:99)+" dB\n\nLOSSLESS RLE\n  "+runs+" run → "+2*runs+" byte, rasio "+(N/(2*runs)).toFixed(2)+":1\n\nLOSSLESS Huffman\n  "+Math.ceil(bits/8)+" byte (tanpa tabel kode), rasio "+(N*8/bits).toFixed(2)+":1\n\nAnalisis: lossy memberi rasio tinggi dengan harga kualitas (PSNR turun); lossless menjaga citra identik, tetapi rasio bergantung pada redundansi data. RLE efektif untuk area seragam, Huffman untuk distribusi intensitas yang tidak merata."}}}]};

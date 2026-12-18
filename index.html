@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PixelLab – Aplikasi Pengolahan Citra</title>
+<meta name="description" content="Aplikasi web pengolahan citra digital: konversi warna, operasi piksel, histogram, transformasi geometri, morfologi citra, dan pemampatan.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Playfair+Display:wght@900&family=Barlow+Condensed:wght@500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="home">
+<div id="wp"></div><div class="cut"></div>
+<div class="tl">PIXELLAB // PENGOLAHAN CITRA</div><div class="tr">IMAGE PROCESSING LAB</div>
+<section id="home">
+<span class="mini">PILIH MENU UNTUK MULAI</span>
+<h1 id="ht" class="rz"></h1>
+<p class="say">Aplikasi pengolahan citra: warna, piksel, histogram, geometri, morfologi, dan pemampatan. Semua algoritma ditulis manual.</p>
+<ul id="menu"></ul>
+<div class="art"><div class="st s1"></div><div class="st s2"></div><div class="st s3"></div><figure class="pol"><canvas id="pa" width="240" height="180"></canvas>CITRA A</figure></div>
+</section>
+<section id="page" hidden>
+<header><h1 id="gt" class="rz"></h1><button id="bk">ESC · KEMBALI</button></header>
+<div id="inp" hidden><span class="tag">UNGGAH CITRA</span>
+<div class="drops">
+<label class="drop"><canvas id="ta" width="96" height="72"></canvas><span><b>CITRA A</b>Citra utama. Klik atau seret file ke sini.</span><input type="file" id="fa" accept="image/*"></label>
+<label class="drop"><canvas id="tb" width="96" height="72"></canvas><span><b>CITRA B</b>Citra kedua atau referensi.</span><input type="file" id="fb" accept="image/*"></label>
+<button id="dm">PAKAI GAMBAR CONTOH</button></div></div>
+<div id="work" hidden><div><span class="tag" id="gs"></span><div id="pills"></div></div>
+<div class="pn"><p id="desc"></p><div id="ps"></div></div>
+<div><span class="tag">HASIL</span><div id="outs"></div></div>
+<div id="hcard" hidden><span class="tag">HISTOGRAM</span><div class="wh"><canvas id="hc" width="512" height="120"></canvas></div></div>
+<div class="paper"><span class="tag">ANALISIS</span><pre id="info"></pre></div></div>
+</section>
+<div class="bar"><span><kbd>↑↓</kbd>PILIH</span><span><kbd>ENTER</kbd>BUKA</span><span><kbd>ESC</kbd>KEMBALI</span></div>
+<script src="js/imageproc.js"></script>
+<script src="js/app.js"></script>
+</body></html>
