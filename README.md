@@ -41,3 +41,4 @@ Di GitHub: **Settings > Pages > Build and deployment > Source: Deploy from a bra
 
 ## Cara pakai
 Pilih menu di halaman utama (klik, atau gunakan tombol panah, Enter, dan Esc). Di menu INPUT unggah Citra A dan Citra B, atau pakai gambar contoh. Operasi aritmetika, logika (kecuali NOT), dan histogram matching membutuhkan Citra B.
+
