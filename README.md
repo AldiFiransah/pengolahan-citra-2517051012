@@ -21,24 +21,3 @@ pixellab/
 └── README.md
 ```
 
-## Menjalankan di komputer
-Buka `index.html` langsung di browser, atau jalankan server lokal:
-```
-python -m http.server 8000
-```
-lalu buka http://localhost:8000. (Font memerlukan koneksi internet.)
-
-## Mengunggah ke GitHub dan mengaktifkan GitHub Pages
-```
-git init
-git add .
-git commit -m "PixelLab: aplikasi pengolahan citra"
-git branch -M main
-git remote add origin https://github.com/USERNAME/NAMA-REPO.git
-git push -u origin main
-```
-Di GitHub: **Settings > Pages > Build and deployment > Source: Deploy from a branch**, pilih branch `main` dan folder `/ (root)`, lalu **Save**. Situs akan tersedia di `https://USERNAME.github.io/NAMA-REPO/`.
-
-## Cara pakai
-Pilih menu di halaman utama (klik, atau gunakan tombol panah, Enter, dan Esc). Di menu INPUT unggah Citra A dan Citra B, atau pakai gambar contoh. Operasi aritmetika, logika (kecuali NOT), dan histogram matching membutuhkan Citra B.
-
